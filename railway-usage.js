@@ -11,7 +11,7 @@ const QUERY = `
         id
         name
         customer {
-          creditBalance
+          remainingUsageCreditBalance
         }
       }
     }
@@ -40,7 +40,7 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
     console.log("Pemakaian: usage");
-    console.log("Menampilkan credits Railway yang belum terpakai.");
+    console.log("Menampilkan sisa credit pemakaian Railway.");
     return;
   }
   if (args.length > 0) {
@@ -89,9 +89,9 @@ async function main() {
   }
 
   let total = 0;
-  console.log("Railway — credits belum terpakai");
+  console.log("Railway — sisa usage credits");
   for (const workspace of workspaces) {
-    const balance = Number(workspace.customer.creditBalance);
+    const balance = Number(workspace.customer.remainingUsageCreditBalance);
     total += balance;
     console.log(`${workspace.name}: ${formatUsd(balance)}`);
   }
