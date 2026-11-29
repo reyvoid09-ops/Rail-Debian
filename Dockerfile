@@ -26,7 +26,7 @@ RUN apt-get update \
 RUN touch "${BASH_ENV}" \
     && curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh \
         | PROFILE="${BASH_ENV}" bash \
-    && echo '. "${BASH_ENV}"' >> /root/.bashrc \
+    && echo 'if [ -s /root/.bash_env ]; then . /root/.bash_env; fi' >> /root/.bashrc \
     && printf '%s\n' 'export NVM_DIR="/root/.nvm"' \
         '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"' \
         > /etc/profile.d/nvm.sh \
