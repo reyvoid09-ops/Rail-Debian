@@ -1,5 +1,6 @@
 # Debian 12 dengan SSH server
 # Password root diatur lewat environment SSH_PASSWORD saat container dijalankan,
+# private key outbound (ssh/git keluar) diatur lewat SSH_PRIVATE (/root/.ssh/id_ed25519),
 # port SSH mengikuti environment PORT,
 # contoh: docker run -d -e SSH_PASSWORD='password-kuat' -e PORT=2222 -p <host_port>:2222 <image>
 FROM debian:12
@@ -10,7 +11,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PORT=2222 \
-    SSH_PASSWORD=""
+    SSH_PASSWORD="" \
+    SSH_PRIVATE=""
 
 # Install SSH server, tools pendukung, Node.js 26, dan OpenCode saat build
 # agar semua sudah siap dipakai setelah deploy/container start (tanpa
