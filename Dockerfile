@@ -12,10 +12,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PORT=2222 \
     SSH_PASSWORD=""
 
-# Install SSH server, tools pendukung, dan Node.js 26 saat build agar semua
-# sudah siap dipakai setelah deploy/container start (tanpa install di runtime).
+# Install SSH server, tools pendukung, Node.js 26, dan OpenCode saat build
+# agar semua sudah siap dipakai setelah deploy/container start (tanpa
+# install di runtime).
 # iproute2 (ss) dipakai entrypoint untuk mengecek port yang sedang listening.
 # curl, ca-certificates, dan gnupg harus terinstall sebelum setup NodeSource.
+# OpenCode: bila command belum ada di PATH, source ~/.bashrc dulu; export
+# PATH tetap ditambahkan sebagai fallback karena guard non-interaktif di
+# .bashrc Debian menghentikan source lebih awal. Service OpenCode
+# dijalankan sebentar lalu dimatikan untuk inisialisasi data/config di
+# image; daemon-nya tidak terbawa dari build dan akan start otomatis
+# saat opencode pertama kali dijalankan setelah deploy.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         openssh-server \
@@ -34,6 +41,12 @@ RUN apt-get update && \
     apt-get upgrade -y && \
     curl -fsSL https://deb.nodesource.com/setup_26.x | bash - && \
     apt-get install -y nodejs && \
+    curl -fsSL https://opencode.ai/v2/install | bash - && \
+    { command -v opencode >/dev/null 2>&1 || source "$HOME/.bashrc" || true; } && \
+    export PATH="$HOME/.opencode/bin:$PATH" && \
+    opencode service start && \
+    sleep 5 && \
+    opencode service stop && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir -p /var/run/sshd /run/sshd && \
     # Drop-in config (Include di sshd_config) bisa menimpa setting utama; kosongkan
