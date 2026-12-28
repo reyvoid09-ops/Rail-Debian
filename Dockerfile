@@ -66,6 +66,35 @@ RUN apt-get update && \
     # Host key unik per-container dibuat oleh entrypoint (ssh-keygen -A), bukan di image
     rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 
+# Install Python versi stabil terbaru (dideteksi dari halaman downloads
+# resmi python.org saat build) dari source, dan jadikan sebagai python /
+# python3 / pip default melalui /usr/local/bin. Paket build dihapus lagi
+# di layer yang sama; library runtime-nya dipertahankan karena diinstall
+# eksplisit (tidak ikut ter-autoremove).
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev \
+        libncurses-dev libgdbm-dev liblzma-dev libffi-dev libzstd-dev uuid-dev \
+        libssl3 zlib1g libbz2-1.0 libreadline8 libsqlite3-0 libncursesw6 \
+        libgdbm6 liblzma5 libffi8 libzstd1 libuuid1 libexpat1 && \
+    curl -fsSL https://www.python.org/downloads/ -o /tmp/python-downloads.html && \
+    PYVER="$(grep -oE 'Download Python [0-9]+\.[0-9]+\.[0-9]+' /tmp/python-downloads.html | sed -n 's/Download Python //p' | sed -n '1p')" && \
+    test -n "${PYVER}" && \
+    echo "Python versi stabil terbaru saat build: ${PYVER}" && \
+    curl -fsSL "https://www.python.org/ftp/python/${PYVER}/Python-${PYVER}.tgz" -o "/tmp/Python-${PYVER}.tgz" && \
+    tar -xf "/tmp/Python-${PYVER}.tgz" -C /tmp && \
+    cd "/tmp/Python-${PYVER}" && \
+    ./configure --prefix=/usr/local --enable-loadable-sqlite-extensions && \
+    make -j"$(nproc)" && \
+    make install && \
+    ln -sf python3 /usr/local/bin/python && \
+    python3 --version && \
+    pip3 --version && \
+    apt-get purge -y build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libncurses-dev libgdbm-dev liblzma-dev libffi-dev libzstd-dev uuid-dev && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/apt/lists/* "/tmp/Python-${PYVER}" "/tmp/Python-${PYVER}.tgz" /tmp/python-downloads.html
+
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
