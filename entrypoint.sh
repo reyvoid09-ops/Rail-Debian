@@ -61,8 +61,30 @@ else
     # Password hasil generate ditampilkan di log container (`docker logs <container>`).
     generated="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)"
     echo "root:${generated}" | chpasswd
-    echo "WARNING: SSH_PASSWORD tidak di-set, password root acak dibuat: ${generated}"
+    echo "WARNING: SSH_PASSWORD tidak di-set, password root acak dibuat: ${generated}" >&2
     echo "Set secara eksplisit dengan: docker run -e SSH_PASSWORD='<password>' ..."
+fi
+
+# --- Private key outbound dari SSH_PRIVATE ---
+# Dipasang di /root/.ssh/id_ed25519 agar ssh/git dari dalam container bisa
+# auth ke server lain. Kosong/tidak di-set = tidak ada yang dipasang.
+if [ -n "${SSH_PRIVATE:-}" ]; then
+    mkdir -p /root/.ssh
+    chmod 700 /root/.ssh
+    # Nilai dari dashboard platform sering berbentuk literal "\n" satu baris;
+    # printf '%b' mengubahnya kembali menjadi newline asli (dan buang \r).
+    printf '%b' "${SSH_PRIVATE}" | tr -d '\r' > /root/.ssh/id_ed25519
+    chmod 600 /root/.ssh/id_ed25519
+    # Key tanpa newline di akhir file ditolak ssh-keygen/libcrypto
+    if [ -n "$(tail -c 1 /root/.ssh/id_ed25519)" ]; then printf '\n' >> /root/.ssh/id_ed25519; fi
+    if ssh-keygen -y -f /root/.ssh/id_ed25519 -P "" </dev/null > /root/.ssh/id_ed25519.pub 2>/dev/null; then
+        chmod 644 /root/.ssh/id_ed25519.pub
+        fingerprint="$(ssh-keygen -lf /root/.ssh/id_ed25519.pub 2>/dev/null | awk '{print $2}')"
+        echo "SSH_PRIVATE terpasang di /root/.ssh/id_ed25519 (fingerprint: ${fingerprint})"
+    else
+        rm -f /root/.ssh/id_ed25519 /root/.ssh/id_ed25519.pub
+        echo "WARNING: SSH_PRIVATE tidak valid/bukan private key tanpa passphrase, file dihapus; outbound key auth tidak aktif" >&2
+    fi
 fi
 
 # Host key per-container + direktori privilege separation
