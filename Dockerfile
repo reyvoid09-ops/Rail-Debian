@@ -4,19 +4,36 @@
 # contoh: docker run -d -e SSH_PASSWORD='password-kuat' -e PORT=2222 -p <host_port>:2222 <image>
 FROM debian:12
 
+# pipefail agar kegagalan `curl ... | bash -` (NodeSource) menggagalkan build,
+# bukan diam-diam lanjut dengan nodejs bawaan Debian.
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 ENV DEBIAN_FRONTEND=noninteractive \
     PORT=2222 \
     SSH_PASSWORD=""
 
-# Install SSH server dan tools pendukung.
+# Install SSH server, tools pendukung, dan Node.js 26 saat build agar semua
+# sudah siap dipakai setelah deploy/container start (tanpa install di runtime).
 # iproute2 (ss) dipakai entrypoint untuk mengecek port yang sedang listening.
+# curl, ca-certificates, dan gnupg harus terinstall sebelum setup NodeSource.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         openssh-server \
         iproute2 \
         procps \
         ca-certificates \
-        passwd && \
+        passwd \
+        zip \
+        unzip \
+        tmux \
+        wget \
+        git \
+        curl \
+        gnupg \
+        libatomic1 && \
+    apt-get upgrade -y && \
+    curl -fsSL https://deb.nodesource.com/setup_26.x | bash - && \
+    apt-get install -y nodejs && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir -p /var/run/sshd /run/sshd && \
     # Drop-in config (Include di sshd_config) bisa menimpa setting utama; kosongkan
