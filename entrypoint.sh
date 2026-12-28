@@ -61,7 +61,7 @@ else
     # Password hasil generate ditampilkan di log container (`docker logs <container>`).
     generated="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)"
     echo "root:${generated}" | chpasswd
-    echo "WARNING: SSH_PASSWORD tidak di-set, password root acak dibuat: ${generated}" >&2
+    echo "WARNING: SSH_PASSWORD tidak di-set, password root acak dibuat: ${generated}"
     echo "Set secara eksplisit dengan: docker run -e SSH_PASSWORD='<password>' ..."
 fi
 
